@@ -311,6 +311,24 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .wa-float.lift{bottom:86px}
 }
 @media (prefers-reduced-motion:reduce){.wa-btn{animation:none}}
+
+/* ---------- PERFORMANCE ---------- */
+.off,.off *,.off::before,.off::after,.off *::before,.off *::after{animation-play-state:paused!important}
+@media (max-width:980px),(pointer:coarse){
+  /* large live blurs are the main cost on phones: same colours as plain gradients */
+  .glow,.aurora,.how-glow,.cal-glow,.photo::before{filter:none!important;animation:none!important}
+  .aurora{display:none}
+  .g1{background:radial-gradient(closest-side,rgba(37,99,235,.38),transparent)!important}
+  .g2{background:radial-gradient(closest-side,rgba(245,158,11,.18),transparent)!important}
+  .g3{background:radial-gradient(closest-side,rgba(139,92,246,.22),transparent)!important}
+  .g4{background:radial-gradient(closest-side,rgba(34,211,238,.12),transparent)!important}
+  .how-glow{background:radial-gradient(closest-side,rgba(37,99,235,.22),transparent)!important}
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .nav.scrolled .nav-inner,.nav.open .nav-inner,.mbar{background:rgba(7,13,31,.96)!important}
+  .node,.toast,.ping,.chip{background-color:rgba(12,20,46,.96)}
+  h1 .w{filter:none!important}
+  .wa-btn,.cal::before{animation:none!important}
+}
 </style>
 </head>
 <body>
@@ -493,6 +511,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   };
   [mbar, jump].forEach(el => el && new MutationObserver(sync).observe(el, {attributes: true, attributeFilter: ['class']}));
   addEventListener('resize', sync); sync();
+})();
+</script>
+<script>
+/* pause animations in sections that are off screen */
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), {rootMargin: '120px'});
+  document.querySelectorAll('section,footer').forEach(s => io.observe(s));
 })();
 </script>
 </body>

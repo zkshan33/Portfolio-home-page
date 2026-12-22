@@ -518,6 +518,24 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
   .wa-float.lift{bottom:86px}
 }
 @media (prefers-reduced-motion:reduce){.wa-btn{animation:none}}
+
+/* ---------- PERFORMANCE ---------- */
+.off,.off *,.off::before,.off::after,.off *::before,.off *::after{animation-play-state:paused!important}
+@media (max-width:980px),(pointer:coarse){
+  /* large live blurs are the main cost on phones: same colours as plain gradients */
+  .glow,.aurora,.how-glow,.cal-glow,.photo::before{filter:none!important;animation:none!important}
+  .aurora{display:none}
+  .g1{background:radial-gradient(closest-side,rgba(37,99,235,.38),transparent)!important}
+  .g2{background:radial-gradient(closest-side,rgba(245,158,11,.18),transparent)!important}
+  .g3{background:radial-gradient(closest-side,rgba(139,92,246,.22),transparent)!important}
+  .g4{background:radial-gradient(closest-side,rgba(34,211,238,.12),transparent)!important}
+  .how-glow{background:radial-gradient(closest-side,rgba(37,99,235,.22),transparent)!important}
+  *,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .nav.scrolled .nav-inner,.nav.open .nav-inner,.mbar{background:rgba(7,13,31,.96)!important}
+  .node,.toast,.ping,.chip{background-color:rgba(12,20,46,.96)}
+  h1 .w{filter:none!important}
+  .wa-btn,.cal::before{animation:none!important}
+}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much does a GoHighLevel build cost?","acceptedAnswer":{"@type":"Answer","text":"It depends on scope: a clean CRM setup is very different from a full Voice AI system. After a free call you get a clear quote before any work starts, so there are no surprises."}},{"@type":"Question","name":"How long does a typical build take?","acceptedAnswer":{"@type":"Answer","text":"Smaller setups take hours; full AI and automation systems take a few days. You get a timeline together with the quote."}},{"@type":"Question","name":"Can you fix my existing GHL account?","acceptedAnswer":{"@type":"Answer","text":"Yes. Many clients come with half-built or messy accounts. I audit what's there, keep what works and rebuild what doesn't."}},{"@type":"Question","name":"Do you work with GHL agencies?","acceptedAnswer":{"@type":"Answer","text":"Yes. I've worked with several GoHighLevel agencies on client builds, onboarding and snapshots, and I'm happy to work behind the scenes."}},{"@type":"Question","name":"Which time zones do you work with?","acceptedAnswer":{"@type":"Answer","text":"Most of my clients are in the UK and US. Calls are scheduled at a time that suits you, and async updates keep things moving between them."}},{"@type":"Question","name":"What do I need to get started?","acceptedAnswer":{"@type":"Answer","text":"Just a 30-minute call. If you don't have a GoHighLevel account yet, I'll help you pick the right plan and set it up properly from day one."}}]}</script>
 </head>
@@ -951,12 +969,13 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
   const POS = {fb:[0,.12], ig:[0,.33], form:[0,.54], ghl:[.36,.33], voice:[.64,.10], wa:[.64,.33], sms:[.64,.56], booked:[1,.33]};
   const SRC = ['fb','ig','form'], AI = ['voice','wa','sms'];
   const EDGES = [...SRC.map(s => [s,'ghl']), ...AI.map(a => ['ghl',a]), ...AI.map(a => [a,'booked'])];
-  let W = 0, H = 0, P = {}, S = {};
+  const lite = matchMedia('(max-width:980px),(pointer:coarse)').matches;
+  let W = 0, H = 0, P = {}, S = {}, seen = false, running = false;
 
   const bez = (s, t) => { const u = 1 - t; return [u*u*u*s[0] + 3*u*u*t*s[2] + 3*u*t*t*s[4] + t*t*t*s[6], u*u*u*s[1] + 3*u*u*t*s[3] + 3*u*t*t*s[5] + t*t*t*s[7]]; };
 
   function layout() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
     W = stage.clientWidth; H = stage.clientHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const k in POS) {
@@ -998,6 +1017,9 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
   }
 
   function frame(time) {
+    if (!seen) { running = false; return; }
+    requestAnimationFrame(frame);
+    if (lite && time - last < 30) return;
     const dt = Math.min(50, time - (last || time)); last = time;
     ctx.clearRect(0, 0, W, H);
     drawEdges(time);
@@ -1025,7 +1047,6 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill();
       }
     }
-    requestAnimationFrame(frame);
   }
 
   /* ---- intro sequence ---- */
@@ -1041,13 +1062,17 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
   }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(intro);
   new ResizeObserver(layout).observe(stage);
-  requestAnimationFrame(frame);
+  new IntersectionObserver(([e]) => {
+    seen = e.isIntersecting;
+    if (seen && !running) { running = true; requestAnimationFrame(frame); }
+  }).observe(stage);
 
   /* ---- GHL features rotating inside the hub ---- */
   const FEATS = ['Pipelines','Opportunities','Workflows','Calendars','Conversations','Funnels','Snapshots','Reputation'];
   const featEl = document.getElementById('ghlFeat');
   let fi = 0;
   if (!reduce) setInterval(() => {
+    if (!seen) return;
     featEl.classList.add('swap');
     setTimeout(() => { featEl.textContent = FEATS[++fi % FEATS.length]; featEl.classList.remove('swap'); }, 350);
   }, 2000);
@@ -1067,6 +1092,7 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
   const feed = document.getElementById('feed');
   let mi = 0;
   function toast() {
+    if (!seen && feed.children.length) return;
     const max = innerWidth <= 600 ? 1 : 3, [ic, t, s] = MSG[mi++ % MSG.length];
     const el = document.createElement('div'); el.className = 'toast';
     el.innerHTML = `<span class="t-ic">${ic}</span><p>${t}<small>${s}</small></p>`;
@@ -1261,6 +1287,13 @@ h1 .hl{background:linear-gradient(90deg,#FCD34D,#F59E0B 55%,#FB923C);-webkit-bac
   };
   [mbar, jump].forEach(el => el && new MutationObserver(sync).observe(el, {attributes: true, attributeFilter: ['class']}));
   addEventListener('resize', sync); sync();
+})();
+</script>
+<script>
+/* pause animations in sections that are off screen */
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), {rootMargin: '120px'});
+  document.querySelectorAll('section,footer').forEach(s => io.observe(s));
 })();
 </script>
 </body>
