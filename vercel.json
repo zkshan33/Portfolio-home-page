@@ -1,6 +1,9 @@
 {
   "cleanUrls": true,
   "trailingSlash": true,
+  "redirects": [
+    { "source": "/(.*)", "has": [{ "type": "host", "value": "www.zeehighlevel.com" }], "destination": "https://zeehighlevel.com/$1", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",
